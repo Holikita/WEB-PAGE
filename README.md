@@ -10,8 +10,8 @@
 
 ### 👥 สำหรับผู้ใช้
 - ✅ ล็อกอิน & ลงทะเบียน (JWT Authentication)
-- ✅ ร้านค้าเกมพร้อม 6+ เกมตัวอย่าง
-- ✅ ค้นหาและกรองเกม
+- ✅ ร้านค้าเกมน่ารักในสไตล์ MASHIRO MARKET
+- ✅ ค้นหาและกรองเกมง่ายๆ
 - ✅ ประวัติการซื้อและโปรไฟล์
 - ✅ ระบบรับรองความปลอดภัย Bcrypt
 
@@ -41,16 +41,17 @@
 ## 📁 โครงสร้างไฟล์
 
 ```
-game-keys-market/
-├── 🎨 frontend/              (12 ไฟล์ - Beautiful UI)
+MASHIRO-MARKET/
+├── 🎨 frontend/              (12 ไฟล์ - Cute UI)
 │   ├── index.html, login.html, register.html
 │   ├── shop.html, profile.html, admin.html
-│   └── styles.css, script.js, auth.js, etc.
+│   └── styles.css, script.js, auth.js, shop.js, profile.js, admin.js
 │
 ├── 🔧 backend/               (Node.js + Express)
 │   ├── server.js             (RESTful API)
-│   ├── package.json          (Dependencies)
-│   └── .env                  (Config)
+   ├── package.json          (Dependencies)
+   ├── .env                   (Config template)
+   └── .env.example           (Environment example)
 │
 ├── 📦 database/              (SQLite)
 │   ├── schema.sql
@@ -58,7 +59,7 @@ game-keys-market/
 │
 ├── 🐳 Dockerfile             (Docker support)
 ├── docker-compose.yml        (Easy deployment)
-├── .gitignore               (Git config)
+├── .gitignore               (Ignored files)
 ├── .github/workflows/        (CI/CD)
 │
 └── 📚 Documentation
@@ -66,7 +67,10 @@ game-keys-market/
     ├── QUICKSTART.md        (30-second setup)
     ├── GITHUB_SETUP.md      (GitHub guide)
     ├── DEPLOY.md            (Deployment guide)
-    └── API_DOCS.md          (API reference
+    ├── API_DOCS.md          (API reference)
+    └── COMMANDS.md          (Command cheat sheet)
+```
+
 ### วิธีที่ 1️⃣: One-Click ที่สุด (Windows)
 ```bash
 start.bat
@@ -77,6 +81,18 @@ start.bat
 chmod +x start.sh
 ./start.sh
 ```
+
+### วิธีที่ 3️⃣: Manual
+```bash
+# ติดตั้ง dependencies
+cd backend
+npm install
+
+# เริ่ม server
+npm start
+```
+
+จากนั้นเปิด: `http://localhost:3000`
 
 ### วิธีที่ 3️⃣: Manual
 ```bash

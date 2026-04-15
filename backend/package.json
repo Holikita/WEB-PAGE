@@ -1,7 +1,7 @@
 {
-  "name": "game-keys-market",
+  "name": "mashiro-market",
   "version": "1.0.0",
-  "description": "Game Keys Marketplace with Login, Registration, E-commerce and Admin Panel",
+  "description": "MASHIRO MARKET - Cute game key marketplace with authentication and admin panel",
   "main": "server.js",
   "engines": {
     "node": ">=14.0.0",
