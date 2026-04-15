@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MASHIRO MARKET - ร้านขายรหัสเกมออนไลน์</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="nav-container">
+                <div class="logo">
+                    <h1>MASHIRO MARKET</h1>
+                </div>
+                <div class="nav-links">
+                    <a href="#home">หน้าแรก</a>
+                    <a href="#shop">ร้านค้า</a>
+                    <a href="#about">เกี่ยวกับเรา</a>
+                    <a href="#contact">ติดต่อ</a>
+                    <div class="auth-buttons">
+                        <button id="loginBtn" class="btn-secondary">เข้าสู่ระบบ</button>
+                        <button id="registerBtn" class="btn-primary">สมัครสมาชิก</button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="home" class="hero">
+            <div class="hero-content">
+                <h2>ยินดีต้อนรับสู่ MASHIRO MARKET</h2>
+                <p>ร้านขายรหัสเกมออนไลน์ที่ปลอดภัยและน่าเชื่อถือ</p>
+                <div class="hero-stats">
+                    <div class="stat">
+                        <span class="stat-number">1000+</span>
+                        <span class="stat-label">เกมส์</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-number">5000+</span>
+                        <span class="stat-label">ลูกค้า</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-number">99%</span>
+                        <span class="stat-label">ความพึงพอใจ</span>
+                    </div>
+                </div>
+                <a href="#shop" class="btn-primary">เริ่มช้อปปิ้ง</a>
+            </div>
+        </section>
+
+        <section id="shop" class="shop">
+            <div class="container">
+                <h2>เกมส์แนะนำ</h2>
+                <div id="gamesGrid" class="games-grid">
+                    <!-- เกมส์จะถูกโหลดด้วย JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <section id="about" class="about">
+            <div class="container">
+                <h2>เกี่ยวกับเรา</h2>
+                <div class="about-content">
+                    <div class="about-text">
+                        <p>MASHIRO MARKET เป็นร้านขายรหัสเกมออนไลน์ที่มุ่งมั่นในการให้บริการที่ดีที่สุดแก่ลูกค้า</p>
+                        <p>เรามีรหัสเกมคุณภาพสูง ราคายุติธรรม และการบริการหลังการขายที่รวดเร็ว</p>
+                    </div>
+                    <div class="about-features">
+                        <div class="feature">
+                            <h3>🔒 ปลอดภัย</h3>
+                            <p>ระบบรักษาความปลอดภัยระดับสูง</p>
+                        </div>
+                        <div class="feature">
+                            <h3>⚡ รวดเร็ว</h3>
+                            <p>รับรหัสเกมทันทีหลังการชำระเงิน</p>
+                        </div>
+                        <div class="feature">
+                            <h3>💝 บริการ</h3>
+                            <p>ทีมงานพร้อมให้คำปรึกษา 24/7</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="contact" class="contact">
+            <div class="container">
+                <h2>ติดต่อเรา</h2>
+                <div class="contact-content">
+                    <div class="contact-info">
+                        <p>📧 Email: kritsakonphromphaidi@gmail.com</p>
+                        <p>💬 Discord: _yousocutena</p>
+                        <p>⏰ เวลาทำการ: 24/7</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 MASHIRO MARKET. สงวนลิขสิทธิ์.</p>
+        </div>
+    </footer>
+
+    <!-- Modal สำหรับเข้าสู่ระบบ -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>เข้าสู่ระบบ</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginUsername">ชื่อผู้ใช้:</label>
+                    <input type="text" id="loginUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">รหัสผ่าน:</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn-primary">เข้าสู่ระบบ</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal สำหรับสมัครสมาชิก -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>สมัครสมาชิก</h2>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="registerUsername">ชื่อผู้ใช้:</label>
+                    <input type="text" id="registerUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerEmail">อีเมล:</label>
+                    <input type="email" id="registerEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">รหัสผ่าน:</label>
+                    <input type="password" id="registerPassword" required>
+                </div>
+                <button type="submit" class="btn-primary">สมัครสมาชิก</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
