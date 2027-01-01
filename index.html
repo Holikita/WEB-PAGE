@@ -1,154 +1,81 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MASHIRO MARKET - ร้านขายรหัสเกมออนไลน์</title>
-    <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="MASHIRO MARKET ร้านคีย์เกมดิจิทัล ค้นหาเกมตามแนวและตรวจสอบสถานะคำสั่งซื้อ">
+  <meta name="theme-color" content="#140f17">
+  <title>Mashiro Market | ร้านคีย์เกมดิจิทัล</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-    <header>
-        <nav>
-            <div class="nav-container">
-                <div class="logo">
-                    <h1>MASHIRO MARKET</h1>
-                </div>
-                <div class="nav-links">
-                    <a href="#home">หน้าแรก</a>
-                    <a href="#shop">ร้านค้า</a>
-                    <a href="#about">เกี่ยวกับเรา</a>
-                    <a href="#contact">ติดต่อ</a>
-                    <div class="auth-buttons">
-                        <button id="loginBtn" class="btn-secondary">เข้าสู่ระบบ</button>
-                        <button id="registerBtn" class="btn-primary">สมัครสมาชิก</button>
-                    </div>
-                </div>
-            </div>
-        </nav>
-    </header>
-
-    <main>
-        <section id="home" class="hero">
-            <div class="hero-content">
-                <h2>ยินดีต้อนรับสู่ MASHIRO MARKET</h2>
-                <p>ร้านขายรหัสเกมออนไลน์ที่ปลอดภัยและน่าเชื่อถือ</p>
-                <div class="hero-stats">
-                    <div class="stat">
-                        <span class="stat-number">1000+</span>
-                        <span class="stat-label">เกมส์</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-number">5000+</span>
-                        <span class="stat-label">ลูกค้า</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-number">99%</span>
-                        <span class="stat-label">ความพึงพอใจ</span>
-                    </div>
-                </div>
-                <a href="#shop" class="btn-primary">เริ่มช้อปปิ้ง</a>
-            </div>
-        </section>
-
-        <section id="shop" class="shop">
-            <div class="container">
-                <h2>เกมส์แนะนำ</h2>
-                <div id="gamesGrid" class="games-grid">
-                    <!-- เกมส์จะถูกโหลดด้วย JavaScript -->
-                </div>
-            </div>
-        </section>
-
-        <section id="about" class="about">
-            <div class="container">
-                <h2>เกี่ยวกับเรา</h2>
-                <div class="about-content">
-                    <div class="about-text">
-                        <p>MASHIRO MARKET เป็นร้านขายรหัสเกมออนไลน์ที่มุ่งมั่นในการให้บริการที่ดีที่สุดแก่ลูกค้า</p>
-                        <p>เรามีรหัสเกมคุณภาพสูง ราคายุติธรรม และการบริการหลังการขายที่รวดเร็ว</p>
-                    </div>
-                    <div class="about-features">
-                        <div class="feature">
-                            <h3>🔒 ปลอดภัย</h3>
-                            <p>ระบบรักษาความปลอดภัยระดับสูง</p>
-                        </div>
-                        <div class="feature">
-                            <h3>⚡ รวดเร็ว</h3>
-                            <p>รับรหัสเกมทันทีหลังการชำระเงิน</p>
-                        </div>
-                        <div class="feature">
-                            <h3>💝 บริการ</h3>
-                            <p>ทีมงานพร้อมให้คำปรึกษา 24/7</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="contact" class="contact">
-            <div class="container">
-                <h2>ติดต่อเรา</h2>
-                <div class="contact-content">
-                    <div class="contact-info">
-                        <p>📧 Email: kritsakonphromphaidi@gmail.com</p>
-                        <p>💬 Discord: _yousocutena</p>
-                        <p>⏰ เวลาทำการ: 24/7</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <footer>
-        <div class="container">
-            <p>&copy; 2024 MASHIRO MARKET. สงวนลิขสิทธิ์.</p>
-        </div>
-    </footer>
-
-    <!-- Modal สำหรับเข้าสู่ระบบ -->
-    <div id="loginModal" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>เข้าสู่ระบบ</h2>
-            <form id="loginForm">
-                <div class="form-group">
-                    <label for="loginUsername">ชื่อผู้ใช้:</label>
-                    <input type="text" id="loginUsername" required>
-                </div>
-                <div class="form-group">
-                    <label for="loginPassword">รหัสผ่าน:</label>
-                    <input type="password" id="loginPassword" required>
-                </div>
-                <button type="submit" class="btn-primary">เข้าสู่ระบบ</button>
-            </form>
-        </div>
+  <a class="skip-link" href="#main">ข้ามไปยังเนื้อหา</a>
+  <header class="topbar">
+    <div class="shell nav">
+      <a class="brand" href="#home"><span class="mark" aria-hidden="true">✦</span> MASHIRO<span class="brand-accent">MARKET</span></a>
+      <nav aria-label="เมนูหลัก"><a href="#shop">ร้านค้า</a><a href="#help">วิธีสั่งซื้อ</a></nav>
+      <button class="button outline" id="account" type="button">บัญชีของฉัน</button>
     </div>
-
-    <!-- Modal สำหรับสมัครสมาชิก -->
-    <div id="registerModal" class="modal">
-        <div class="modal-content">
-            <span class="close">&times;</span>
-            <h2>สมัครสมาชิก</h2>
-            <form id="registerForm">
-                <div class="form-group">
-                    <label for="registerUsername">ชื่อผู้ใช้:</label>
-                    <input type="text" id="registerUsername" required>
-                </div>
-                <div class="form-group">
-                    <label for="registerEmail">อีเมล:</label>
-                    <input type="email" id="registerEmail" required>
-                </div>
-                <div class="form-group">
-                    <label for="registerPassword">รหัสผ่าน:</label>
-                    <input type="password" id="registerPassword" required>
-                </div>
-                <button type="submit" class="btn-primary">สมัครสมาชิก</button>
-            </form>
-        </div>
+  </header>
+  <main id="main" class="shell">
+    <section class="hero" id="home" aria-labelledby="hero-title">
+      <img class="hero-art" src="assets/hero.jpg" alt="" fetchpriority="high">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true">✦</span> ร้านคีย์เกมดิจิทัล</p>
+        <h1 id="hero-title">FIND YOUR<br><em>NEXT GAME.</em></h1>
+        <p>ค้นหาเกมที่อยากเล่น แล้วเลือกคีย์เกมในงบที่คุณตั้งไว้</p>
+        <a class="button primary" href="#shop">ดูคีย์เกมทั้งหมด <span aria-hidden="true">↘</span></a>
+      </div>
+    </section>
+    <section class="catalog" id="shop" aria-labelledby="shop-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">GAME CATALOG</p><h2 id="shop-title">เลือกเกมของคุณ</h2></div>
+        <div class="search"><label for="search" class="sr-only">ค้นหาชื่อเกม</label><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="ค้นหาชื่อเกม"></div>
+      </div>
+      <div class="filters">
+        <div id="genres" class="chips" role="group" aria-label="กรองตามแนวเกม"></div>
+        <label class="sort">เรียงตาม <select id="sort"><option value="featured">แนะนำ</option><option value="low">ราคาต่ำสุด</option><option value="high">ราคาสูงสุด</option><option value="title">ชื่อเกม A–Z</option></select></label>
+      </div>
+      <p id="catalog-mode" class="mode" hidden></p>
+      <p id="results" class="results" role="status">กำลังโหลดรายการเกม…</p>
+      <div id="games" class="games"></div>
+      <noscript>เปิด JavaScript เพื่อดูรายการเกมและใช้ตัวกรอง</noscript>
+    </section>
+    <section id="help" class="help" aria-labelledby="help-title">
+      <div><p class="eyebrow">คำสั่งซื้อและการติดต่อ</p><h2 id="help-title">วิธีสั่งซื้อ</h2></div>
+      <ol>
+        <li>เลือกเกมและตรวจสอบราคา</li>
+        <li>ลงชื่อเข้าใช้เพื่อส่งคำขอสั่งซื้อ</li>
+        <li>ดูสถานะในเมนูบัญชีของฉัน หรือติดต่อร้านเพื่อสอบถามการชำระเงิน</li>
+      </ol>
+      <a class="button outline" href="mailto:kritsakonphromphaidi@gmail.com">ติดต่อร้าน <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <a class="brand" href="#home"><span class="mark" aria-hidden="true">✦</span> MASHIRO<span class="brand-accent">MARKET</span></a>
+    <span>Discord <strong>_yousocutena</strong></span>
+  </footer>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <h2 id="dialog-title" tabindex="-1"></h2>
+      <button id="close-dialog" class="button outline icon" type="button" aria-label="ปิด">×</button>
     </div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
 
-    <script src="auth.js"></script>
-    <script src="app.js"></script>
+  <template id="game-template">
+    <article class="game">
+      <div class="game-art"><img alt="" loading="lazy" decoding="async"><span class="game-symbol" aria-hidden="true">✦</span></div>
+      <div class="game-info">
+        <p class="game-genre"></p><h3></h3><p class="game-description"></p>
+        <div class="game-actions"><div><span class="stock"></span><strong class="price"></strong></div><button class="button outline game-button" type="button">ดูรายละเอียด <span aria-hidden="true">↗</span></button></div>
+      </div>
+    </article>
+  </template>
 </body>
 </html>
