@@ -1,347 +1,300 @@
-// Game Keys Market - Server Setup
-
+require('dotenv').config();
 const express = require('express');
-const cors = require('cors');
-const sqlite3 = require('sqlite3').verbose();
+const sqlite = require('sqlite3');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
-const path = require('path');
+const { randomBytes } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const examples = require('../frontend/catalog.json');
+
+const root = path.resolve(__dirname, '..');
+const dbPath = process.env.DATABASE_PATH || path.join(root, 'database', 'gamekeys.db');
+const port = Number(process.env.PORT || 3000);
+const production = process.env.NODE_ENV === 'production';
+const secret = process.env.JWT_SECRET || (production ? '' : randomBytes(32).toString('hex'));
+if (Buffer.byteLength(secret) < 32) throw new Error('Set JWT_SECRET to at least 32 bytes');
+
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+const db = new sqlite.Database(dbPath);
+db.configure('busyTimeout', 5000);
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-const JWT_SECRET = 'your-secret-key-change-in-production';
-
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-// Database setup
-const dbPath = path.join(__dirname, '..', 'database', 'gamekeys.db');
-const db = new sqlite3.Database(dbPath, (err) => {
-    if (err) console.error('Database connection error:', err);
-    else {
-        console.log('Connected to SQLite database');
-        initializeDatabase();
-    }
+app.disable('x-powered-by');
+app.use(express.json({ limit: '16kb' }));
+app.use('/api', (_, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
 });
 
-// Initialize database tables
-function initializeDatabase() {
-    db.serialize(() => {
-        // Users table
-        db.run(`
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                email TEXT UNIQUE NOT NULL,
-                password TEXT NOT NULL,
-                isAdmin INTEGER DEFAULT 0,
-                createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-            )
-        `);
+const run = (sql, values = []) => new Promise((resolve, reject) => {
+  db.run(sql, values, function (error) {
+    if (error) reject(error);
+    else resolve(this);
+  });
+});
+const get = (sql, values = []) => new Promise((resolve, reject) => {
+  db.get(sql, values, (error, row) => error ? reject(error) : resolve(row));
+});
+const all = (sql, values = []) => new Promise((resolve, reject) => {
+  db.all(sql, values, (error, rows) => error ? reject(error) : resolve(rows));
+});
+const exec = (sql) => new Promise((resolve, reject) => {
+  db.exec(sql, (error) => error ? reject(error) : resolve());
+});
+const fail = (res, status, code) => res.status(status).json({ code });
+const route = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+const isConstraint = (error) => error.code === 'SQLITE_CONSTRAINT';
 
-        // Games table
-        db.run(`
-            CREATE TABLE IF NOT EXISTS games (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT NOT NULL,
-                description TEXT,
-                price REAL NOT NULL,
-                stock INTEGER NOT NULL,
-                emoji TEXT,
-                createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
-            )
-        `);
+const accountFields = 'id, username, email, createdAt, isAdmin';
+const gameFields = 'id, title, description, price, stock, emoji, createdAt';
+const orderFields = 'o.id, o.userId, o.gameId, o.gameKey, o.totalPrice, o.status, o.createdAt, g.title';
+const gameExists = (id) => get('SELECT id, stock, price FROM games WHERE id = ?', [id]);
 
-        // Orders table
-        db.run(`
-            CREATE TABLE IF NOT EXISTS orders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                userId INTEGER NOT NULL,
-                gameId INTEGER NOT NULL,
-                gameKey TEXT,
-                totalPrice REAL NOT NULL,
-                status TEXT DEFAULT 'pending',
-                createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (userId) REFERENCES users(id),
-                FOREIGN KEY (gameId) REFERENCES games(id)
-            )
-        `);
+const authenticate = route(async (req, res, next) => {
+  const token = req.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) return fail(res, 401, 'unauthorized');
+  let claims;
+  try {
+    claims = jwt.verify(token, secret, { algorithms: ['HS256'] });
+  } catch {
+    return fail(res, 401, 'unauthorized');
+  }
+  const user = await get('SELECT ' + accountFields + ' FROM users WHERE id = ?', [claims.id]);
+  if (!user) return fail(res, 401, 'unauthorized');
+  req.user = user;
+  next();
+});
 
-        // Insert sample games if they don't exist
-        db.all("SELECT COUNT(*) as count FROM games", (err, rows) => {
-            if (rows[0].count === 0) {
-                const games = [
-                    { title: 'The Witcher 3', description: 'Adventure RPG', price: 299, stock: 10, emoji: '🧙' },
-                    { title: 'Cyberpunk 2077', description: 'Sci-Fi Action', price: 399, stock: 5, emoji: '🤖' },
-                    { title: 'Elden Ring', description: 'Dark Fantasy', price: 349, stock: 8, emoji: '⚔️' },
-                    { title: 'Starfield', description: 'Space Adventure', price: 449, stock: 12, emoji: '🚀' },
-                    { title: 'Baldurs Gate 3', description: 'Fantasy RPG', price: 399, stock: 6, emoji: '🐉' },
-                    { title: 'Palworld', description: 'Survival Game', price: 179, stock: 20, emoji: '🎮' },
-                ];
-
-                games.forEach(game => {
-                    db.run(
-                        'INSERT INTO games (title, description, price, stock, emoji) VALUES (?, ?, ?, ?, ?)',
-                        [game.title, game.description, game.price, game.stock, game.emoji]
-                    );
-                });
-                console.log('Sample games inserted');
-            }
-        });
-    });
+function adminOnly(req, res, next) {
+  if (!req.user.isAdmin) return fail(res, 403, 'forbidden');
+  next();
 }
 
-// Middleware: Verify JWT token
-function authenticateToken(req, res, next) {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
+const trim = (value) => typeof value === 'string' ? value.trim() : '';
+const validPassword = (value) => typeof value === 'string' && value.length > 0 && Buffer.byteLength(value) <= 72;
 
-    if (!token) return res.status(401).json({ message: 'Access token required' });
+app.post('/api/auth/register', route(async (req, res) => {
+  const username = trim(req.body?.username);
+  const email = trim(req.body?.email).toLowerCase();
+  const password = req.body?.password;
+  if (username.length < 2 || username.length > 40 || email.length > 254
+      || !/^\S+@[^\s@]+\.[^\s@]+$/.test(email) || !validPassword(password) || password.length < 8) {
+    return fail(res, 400, 'invalid_registration');
+  }
+  const hash = await bcrypt.hash(password, 10);
+  try {
+    const result = await run(
+      `INSERT INTO users (username, email, password)
+        SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = ? COLLATE NOCASE)`,
+      [username, email, hash, email],
+    );
+    if (!result.changes) return fail(res, 409, 'duplicate_account');
+  } catch (error) {
+    if (isConstraint(error)) return fail(res, 409, 'duplicate_account');
+    throw error;
+  }
+  res.status(201).json({ message: 'User registered successfully' });
+}));
 
-    jwt.verify(token, JWT_SECRET, (err, user) => {
-        if (err) return res.status(403).json({ message: 'Invalid token' });
-        req.user = user;
-        next();
-    });
+app.post('/api/auth/login', route(async (req, res) => {
+  const email = trim(req.body?.email);
+  const username = trim(req.body?.username);
+  const password = req.body?.password;
+  if ((!email && !username) || typeof password !== 'string' || !password.length) {
+    return fail(res, 401, 'invalid_credentials');
+  }
+  const user = email
+    ? await get('SELECT * FROM users WHERE email = ? COLLATE NOCASE ORDER BY (email = ?) DESC, id LIMIT 1', [email, email])
+    : await get('SELECT * FROM users WHERE username = ?', [username]);
+  if (!user || !await bcrypt.compare(password, user.password)) return fail(res, 401, 'invalid_credentials');
+  const token = jwt.sign({ id: user.id }, secret, { algorithm: 'HS256', expiresIn: '24h' });
+  res.json({ token, username: user.username, isAdmin: Boolean(user.isAdmin) });
+}));
+
+app.get('/api/user/profile', authenticate, (req, res) => {
+  res.json({ ...req.user, isAdmin: Boolean(req.user.isAdmin) });
+});
+
+app.get('/api/games', route(async (_, res) => {
+  res.json(await all('SELECT ' + gameFields + ' FROM games ORDER BY id'));
+}));
+
+app.get('/api/games/:id', route(async (req, res) => {
+  const game = await get('SELECT ' + gameFields + ' FROM games WHERE id = ?', [req.params.id]);
+  if (!game) return fail(res, 404, 'not_found');
+  res.json(game);
+}));
+
+function readGame(body) {
+  const title = trim(body?.title);
+  const description = trim(body?.description);
+  const emoji = trim(body?.emoji);
+  const price = body?.price;
+  const stock = body?.stock;
+  if (!title || title.length > 120 || description.length > 500 || emoji.length > 20
+      || !Number.isFinite(price) || price < 0 || price > 1000000
+      || !Number.isSafeInteger(stock) || stock < 0 || stock > 1000000) return null;
+  return { title, description, emoji, price: Math.round(price * 100) / 100, stock };
 }
 
-// Routes
+app.post('/api/games', authenticate, adminOnly, route(async (req, res) => {
+  const game = readGame(req.body);
+  if (!game) return fail(res, 400, 'invalid_game');
+  const result = await run(
+    'INSERT INTO games (title, description, price, stock, emoji) VALUES (?, ?, ?, ?, ?)',
+    [game.title, game.description, game.price, game.stock, game.emoji],
+  );
+  res.status(201).json({ id: result.lastID, message: 'Game added' });
+}));
 
-// Auth Routes
-app.post('/api/auth/register', async (req, res) => {
-    const { username, email, password } = req.body;
+app.put('/api/games/:id', authenticate, adminOnly, route(async (req, res) => {
+  const game = readGame(req.body);
+  if (!game) return fail(res, 400, 'invalid_game');
+  const result = await run(
+    'UPDATE games SET title = ?, description = ?, price = ?, stock = ?, emoji = COALESCE(?, emoji) WHERE id = ?',
+    [game.title, game.description, game.price, game.stock, req.body.emoji === undefined ? null : game.emoji, req.params.id],
+  );
+  if (!result.changes) return fail(res, 404, 'not_found');
+  res.json({ message: 'Game updated' });
+}));
 
-    if (!username || !email || !password) {
-        return res.status(400).json({ message: 'All fields required' });
-    }
+app.delete('/api/games/:id', authenticate, adminOnly, route(async (req, res) => {
+  try {
+    const result = await run('DELETE FROM games WHERE id = ?', [req.params.id]);
+    if (!result.changes) return fail(res, 404, 'not_found');
+  } catch (error) {
+    if (isConstraint(error)) return fail(res, 409, 'game_has_orders');
+    throw error;
+  }
+  res.json({ message: 'Game deleted' });
+}));
 
-    try {
-        const hashedPassword = await bcrypt.hash(password, 10);
+app.post('/api/orders', authenticate, route(async (req, res) => {
+  const { gameId: rawGameId, expectedPrice, requestId } = req.body || {};
+  const gameId = typeof rawGameId === 'string' && /^\d+$/.test(rawGameId) ? Number(rawGameId) : rawGameId;
+  if (!Number.isSafeInteger(gameId) || gameId <= 0) return fail(res, 400, 'not_found');
+  if ((expectedPrice !== undefined && !Number.isFinite(expectedPrice))
+      || (requestId !== undefined && (typeof requestId !== 'string' || !/^[\w-]{8,64}$/.test(requestId)))) {
+    return fail(res, 400, 'invalid_order');
+  }
 
-        db.run(
-            'INSERT INTO users (username, email, password) VALUES (?, ?, ?)',
-            [username, email, hashedPassword],
-            function(err) {
-                if (err) {
-                    return res.status(400).json({ message: 'Username or email already exists' });
-                }
-                res.status(201).json({ message: 'User registered successfully' });
-            }
-        );
-    } catch (error) {
-        res.status(500).json({ message: 'Registration failed' });
-    }
-});
-
-app.post('/api/auth/login', (req, res) => {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-        return res.status(400).json({ message: 'Email and password required' });
-    }
-
-    db.get('SELECT * FROM users WHERE email = ?', [email], async (err, user) => {
-        if (err || !user) {
-            return res.status(401).json({ message: 'Invalid email or password' });
-        }
-
-        const validPassword = await bcrypt.compare(password, user.password);
-
-        if (!validPassword) {
-            return res.status(401).json({ message: 'Invalid email or password' });
-        }
-
-        const token = jwt.sign(
-            { id: user.id, username: user.username, isAdmin: user.isAdmin },
-            JWT_SECRET,
-            { expiresIn: '24h' }
-        );
-
-        res.json({
-            token,
-            username: user.username,
-            isAdmin: !!user.isAdmin
-        });
-    });
-});
-
-// Games Routes
-app.get('/api/games', (req, res) => {
-    db.all('SELECT * FROM games', (err, rows) => {
-        if (err) return res.status(500).json({ message: 'Error fetching games' });
-        res.json(rows);
-    });
-});
-
-app.get('/api/games/:id', (req, res) => {
-    db.get('SELECT * FROM games WHERE id = ?', [req.params.id], (err, row) => {
-        if (err || !row) return res.status(404).json({ message: 'Game not found' });
-        res.json(row);
-    });
-});
-
-// Admin: Add Game
-app.post('/api/games', authenticateToken, (req, res) => {
-    const { title, description, price, stock, emoji } = req.body;
-
-    db.run('SELECT isAdmin FROM users WHERE id = ?', [req.user.id], (err, user) => {
-        if (err || !user || !user.isAdmin) {
-            return res.status(403).json({ message: 'Admin access required' });
-        }
-
-        db.run(
-            'INSERT INTO games (title, description, price, stock, emoji) VALUES (?, ?, ?, ?, ?)',
-            [title, description, price, stock, emoji],
-            function(err) {
-                if (err) return res.status(500).json({ message: 'Error adding game' });
-                res.status(201).json({ id: this.lastID, message: 'Game added' });
-            }
-        );
-    });
-});
-
-// Admin: Update Game
-app.put('/api/games/:id', authenticateToken, (req, res) => {
-    const { title, description, price, stock } = req.body;
-
-    db.run('SELECT isAdmin FROM users WHERE id = ?', [req.user.id], (err, user) => {
-        if (err || !user || !user.isAdmin) {
-            return res.status(403).json({ message: 'Admin access required' });
-        }
-
-        db.run(
-            'UPDATE games SET title = ?, description = ?, price = ?, stock = ? WHERE id = ?',
-            [title, description, price, stock, req.params.id],
-            (err) => {
-                if (err) return res.status(500).json({ message: 'Error updating game' });
-                res.json({ message: 'Game updated' });
-            }
-        );
-    });
-});
-
-// Admin: Delete Game
-app.delete('/api/games/:id', authenticateToken, (req, res) => {
-    db.run('SELECT isAdmin FROM users WHERE id = ?', [req.user.id], (err, user) => {
-        if (err || !user || !user.isAdmin) {
-            return res.status(403).json({ message: 'Admin access required' });
-        }
-
-        db.run('DELETE FROM games WHERE id = ?', [req.params.id], (err) => {
-            if (err) return res.status(500).json({ message: 'Error deleting game' });
-            res.json({ message: 'Game deleted' });
-        });
-    });
-});
-
-// Orders Routes
-app.post('/api/orders', authenticateToken, (req, res) => {
-    const { gameId } = req.body;
-
-    db.get('SELECT * FROM games WHERE id = ?', [gameId], (err, game) => {
-        if (err || !game) return res.status(404).json({ message: 'Game not found' });
-
-        if (game.stock <= 0) {
-            return res.status(400).json({ message: 'Out of stock' });
-        }
-
-        db.run(
-            'INSERT INTO orders (userId, gameId, totalPrice, status) VALUES (?, ?, ?, ?)',
-            [req.user.id, gameId, game.price, 'completed'],
-            function(err) {
-                if (err) return res.status(500).json({ message: 'Error creating order' });
-
-                db.run('UPDATE games SET stock = stock - 1 WHERE id = ?', [gameId]);
-
-                res.status(201).json({
-                    id: this.lastID,
-                    message: 'Order created',
-                    gameKey: 'XXXX-XXXX-XXXX-XXXX'
-                });
-            }
-        );
-    });
-});
-
-app.get('/api/orders', authenticateToken, (req, res) => {
-    db.all(
-        'SELECT o.*, g.title FROM orders o JOIN games g ON o.gameId = g.id WHERE o.userId = ?',
-        [req.user.id],
-        (err, rows) => {
-            if (err) return res.status(500).json({ message: 'Error fetching orders' });
-            res.json(rows);
-        }
+  const reply = (status, id, state = 'pending') => res.status(status).json({ id, status: state, message: 'Order created' });
+  const existingOrder = () => get('SELECT id, status FROM orders WHERE userId = ? AND requestId = ?', [req.user.id, requestId]);
+  if (requestId) {
+    const existing = await existingOrder();
+    if (existing) return reply(200, existing.id, existing.status);
+  }
+  try {
+    const result = await run(
+      `INSERT INTO orders (userId, gameId, totalPrice, status, requestId)
+       SELECT ?, id, price, 'pending', ? FROM games
+       WHERE id = ? AND stock > 0 AND (? IS NULL OR price = ?)`,
+      [req.user.id, requestId ?? null, gameId, expectedPrice ?? null, expectedPrice ?? null],
     );
+    if (result.changes) return reply(201, result.lastID);
+  } catch (error) {
+    if (!requestId || !isConstraint(error)) throw error;
+    const existing = await existingOrder();
+    if (existing) return reply(200, existing.id, existing.status);
+    throw error;
+  }
+  if (requestId) {
+    const existing = await existingOrder();
+    if (existing) return reply(200, existing.id, existing.status);
+  }
+  const game = await gameExists(gameId);
+  if (!game) return fail(res, 404, 'not_found');
+  if (game.stock <= 0) return fail(res, 409, 'out_of_stock');
+  return fail(res, 409, 'price_changed');
+}));
+
+app.get('/api/orders', authenticate, route(async (req, res) => {
+  res.json(await all(`SELECT ${orderFields} FROM orders o LEFT JOIN games g ON o.gameId = g.id
+    WHERE o.userId = ? ORDER BY o.id DESC`, [req.user.id]));
+}));
+
+app.get('/api/admin/orders', authenticate, adminOnly, route(async (_, res) => {
+  res.json(await all(`SELECT ${orderFields}, u.username FROM orders o
+    LEFT JOIN users u ON o.userId = u.id LEFT JOIN games g ON o.gameId = g.id
+    ORDER BY o.id DESC`));
+}));
+
+app.patch('/api/admin/orders/:id', authenticate, adminOnly, route(async (req, res) => {
+  const status = req.body?.status;
+  const key = trim(req.body?.gameKey);
+  if (status !== 'cancelled' && (status !== 'completed' || !key || key.length > 256)) {
+    return fail(res, 400, 'invalid_order_status');
+  }
+  const result = await run(
+    'UPDATE orders SET status = ?, gameKey = ? WHERE id = ? AND status = ?',
+    [status, status === 'completed' ? key : null, req.params.id, 'pending'],
+  );
+  if (!result.changes) return fail(res, 409, 'order_closed');
+  res.json({ id: Number(req.params.id), status });
+}));
+
+app.get('/api/admin/users', authenticate, adminOnly, route(async (_, res) => {
+  res.json(await all('SELECT ' + accountFields + ' FROM users ORDER BY id'));
+}));
+
+app.get('/api/admin/stats', authenticate, adminOnly, route(async (_, res) => {
+  res.json(await get(`SELECT
+    (SELECT COALESCE(SUM(totalPrice), 0) FROM orders WHERE status='completed') AS totalSales,
+    (SELECT COUNT(*) FROM users) AS totalUsers,
+    (SELECT COUNT(*) FROM games) AS totalGames,
+    (SELECT COUNT(*) FROM orders) AS totalOrders`));
+}));
+
+app.use('/api', (_, res) => fail(res, 404, 'not_found'));
+app.use(express.static(path.join(root, 'frontend')));
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.status === 400 || error.status === 413) return fail(res, error.status, 'invalid_request');
+  console.error(error);
+  return fail(res, 500, 'request_failed');
 });
 
-// Admin: Get all orders
-app.get('/api/admin/orders', authenticateToken, (req, res) => {
-    db.run('SELECT isAdmin FROM users WHERE id = ?', [req.user.id], (err, user) => {
-        if (err || !user || !user.isAdmin) {
-            return res.status(403).json({ message: 'Admin access required' });
-        }
+async function start() {
+  await exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
+  await exec(fs.readFileSync(path.join(root, 'database', 'schema.sql'), 'utf8'));
+  await exec('BEGIN IMMEDIATE');
+  try {
+    const columns = await all('PRAGMA table_info(orders)');
+    if (!columns.some((column) => column.name === 'requestId')) {
+      await exec('ALTER TABLE orders ADD COLUMN requestId TEXT');
+    }
+    await exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS orders_by_request ON orders (userId, requestId);
+      CREATE INDEX IF NOT EXISTS orders_by_game ON orders (gameId);
+      CREATE TRIGGER IF NOT EXISTS reserve_stock_for_pending_order
+      AFTER INSERT ON orders WHEN NEW.status = 'pending'
+      BEGIN
+        UPDATE games SET stock = stock - 1 WHERE id = NEW.gameId;
+      END;
+      CREATE TRIGGER IF NOT EXISTS release_stock_for_cancelled_order
+      AFTER UPDATE OF status ON orders WHEN OLD.status = 'pending' AND NEW.status = 'cancelled'
+      BEGIN
+        UPDATE games SET stock = stock + 1 WHERE id = NEW.gameId;
+      END;
+    `);
+    const previousGames = await get("SELECT seq FROM sqlite_sequence WHERE name = 'games'");
+    if (process.env.SEED_DEMO === 'true' && !previousGames) {
+      for (const game of examples) {
+        await run(`INSERT OR IGNORE INTO games (id, title, description, price, stock, emoji)
+          VALUES (?, ?, ?, ?, ?, ?)`, [game.id, game.title, game.description, game.price, game.stock, game.emoji]);
+      }
+    }
+    await exec('COMMIT');
+  } catch (error) {
+    await exec('ROLLBACK');
+    throw error;
+  }
+  app.listen(port, () => console.log('MASHIRO MARKET listening on port ' + port));
+}
 
-        db.all(
-            'SELECT o.*, u.username, g.title FROM orders o JOIN users u ON o.userId = u.id JOIN games g ON o.gameId = g.id',
-            (err, rows) => {
-                if (err) return res.status(500).json({ message: 'Error fetching orders' });
-                res.json(rows);
-            }
-        );
-    });
-});
-
-// User Routes
-app.get('/api/user/profile', authenticateToken, (req, res) => {
-    db.get(
-        'SELECT id, username, email, createdAt FROM users WHERE id = ?',
-        [req.user.id],
-        (err, user) => {
-            if (err || !user) return res.status(404).json({ message: 'User not found' });
-            res.json(user);
-        }
-    );
-});
-
-// Admin: Get all users
-app.get('/api/admin/users', authenticateToken, (req, res) => {
-    db.run('SELECT isAdmin FROM users WHERE id = ?', [req.user.id], (err, user) => {
-        if (err || !user || !user.isAdmin) {
-            return res.status(403).json({ message: 'Admin access required' });
-        }
-
-        db.all('SELECT id, username, email, createdAt FROM users', (err, rows) => {
-            if (err) return res.status(500).json({ message: 'Error fetching users' });
-            res.json(rows);
-        });
-    });
-});
-
-// Admin: Get stats
-app.get('/api/admin/stats', authenticateToken, (req, res) => {
-    db.run('SELECT isAdmin FROM users WHERE id = ?', [req.user.id], (err, user) => {
-        if (err || !user || !user.isAdmin) {
-            return res.status(403).json({ message: 'Admin access required' });
-        }
-
-        db.all(
-            `SELECT 
-                (SELECT SUM(totalPrice) FROM orders) as totalSales,
-                (SELECT COUNT(*) FROM users) as totalUsers,
-                (SELECT COUNT(*) FROM games) as totalGames,
-                (SELECT COUNT(*) FROM orders) as totalOrders`,
-            (err, stats) => {
-                if (err) return res.status(500).json({ message: 'Error fetching stats' });
-                res.json(stats[0]);
-            }
-        );
-    });
-});
-
-// Start server
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-    console.log(`Frontend: Open c:\\Users\\MASHIRO\\Documents\\Project\\frontend\\index.html`);
-    console.log(`API Documentation available at http://localhost:${PORT}/api`);
+start().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+  db.close();
 });

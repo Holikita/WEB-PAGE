@@ -1,28 +1,14 @@
-version: '3.8'
-
 services:
   app:
     build: .
     ports:
       - "3000:3000"
     environment:
-      - NODE_ENV=production
-      - PORT=3000
-      - JWT_SECRET=your-secret-key-change-in-production
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      SEED_DEMO: ${SEED_DEMO:-false}
     volumes:
-      - ./database:/app/database
+      - game-data:/app/data
     restart: unless-stopped
 
-  # Optional: For development with auto-reload
-  dev:
-    build: .
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./backend:/app/backend
-      - ./frontend:/app/frontend
-    environment:
-      - NODE_ENV=development
-      - PORT=3000
-    command: npm run dev
-    restart: unless-stopped
+volumes:
+  game-data:

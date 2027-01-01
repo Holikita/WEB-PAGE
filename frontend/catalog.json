@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "title": "The Witcher 3",
+    "description": "Adventure RPG",
+    "price": 299,
+    "stock": 10,
+    "emoji": "🧙"
+  },
+  {
+    "id": 2,
+    "title": "Cyberpunk 2077",
+    "description": "Sci-Fi Action",
+    "price": 399,
+    "stock": 5,
+    "emoji": "🤖"
+  },
+  {
+    "id": 3,
+    "title": "Elden Ring",
+    "description": "Dark Fantasy",
+    "price": 349,
+    "stock": 8,
+    "emoji": "⚔️"
+  },
+  {
+    "id": 4,
+    "title": "Starfield",
+    "description": "Space Adventure",
+    "price": 449,
+    "stock": 12,
+    "emoji": "🚀"
+  },
+  {
+    "id": 5,
+    "title": "Baldur’s Gate 3",
+    "description": "Fantasy RPG",
+    "price": 399,
+    "stock": 6,
+    "emoji": "🐉"
+  },
+  {
+    "id": 6,
+    "title": "Palworld",
+    "description": "Survival Game",
+    "price": 179,
+    "stock": 20,
+    "emoji": "🎮"
+  }
+]

@@ -1,27 +1,16 @@
-# Game Keys Market - Docker Configuration
-
-FROM node:18-alpine
+FROM node:22-bookworm-slim
 
 WORKDIR /app
-
-# Copy backend files
-COPY backend/package*.json ./backend/
-RUN cd backend && npm install --production
-
-# Copy server files
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 COPY backend/server.js ./backend/
-
-# Copy frontend files
+COPY database/schema.sql ./database/
 COPY frontend/ ./frontend/
 
-# Copy database directory
-COPY database/ ./database/
-
-WORKDIR /app/backend
+ENV NODE_ENV=production PORT=3000 DATABASE_PATH=/app/data/gamekeys.db
+RUN mkdir -p /app/data && chown node:node /app/data
+VOLUME /app/data
+USER node
 
 EXPOSE 3000
-
-ENV NODE_ENV=production
-ENV PORT=3000
-
-CMD ["node", "server.js"]
+CMD ["npm", "start"]
